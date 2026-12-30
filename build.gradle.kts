@@ -1,4 +1,3 @@
-import org.gradle.api.tasks.Copy
 import java.util.zip.ZipFile
 
 plugins {
@@ -12,22 +11,28 @@ apply(from = "gradle/git-version.gradle.kts")
 version = extra["gitVersion"] as String
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    toolchain.languageVersion = JavaLanguageVersion.of(27)
     withSourcesJar()
     withJavadocJar()
 }
 
 repositories {
-    mavenCentral {
-        content {
-            excludeGroupByRegex("org\\.tavall(?:\\..*)?")
-            excludeGroupByRegex("com\\.tavall(?:\\..*)?")
-        }
-    }
+    mavenCentral()
 }
 
 dependencyLocking {
     lockAllConfigurations()
+}
+
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:5.10.2"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.apiguardian:apiguardian-api:1.1.2")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher:1.10.2")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 tasks.withType<Jar>().configureEach {
@@ -60,25 +65,10 @@ publishing {
             artifactId = "tavall-logging"
         }
     }
-    repositories {
-        val token = providers.environmentVariable("GITHUB_TOKEN")
-        if (token.isPresent) {
-            maven {
-                name = "GitHubPackages"
-                url = uri("https://maven.pkg.github.com/TavallStudios/tavall-logging")
-                credentials {
-                    username = providers.environmentVariable("GITHUB_ACTOR").orNull
-                    password = token.get()
-                }
-            }
-        }
-    }
 }
-
 
 tasks.register<Copy>("tavallCiArtifact") {
     val binaryJar = tasks.named<Jar>("jar")
-    dependsOn(binaryJar)
     from(binaryJar.flatMap { it.archiveFile })
     into(layout.buildDirectory.dir("tavall-ci-artifacts"))
     rename { "tavall-logging.jar" }
