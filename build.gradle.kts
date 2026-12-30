@@ -11,36 +11,13 @@ apply(from = "gradle/git-version.gradle.kts")
 version = extra["gitVersion"] as String
 
 java {
-    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    toolchain.languageVersion = JavaLanguageVersion.of(27)
     withSourcesJar()
     withJavadocJar()
 }
 
 repositories {
     mavenCentral()
-    val githubToken = providers.environmentVariable("GITHUB_TOKEN").orNull
-    if (!githubToken.isNullOrBlank()) {
-        listOf(
-            "tavall-cloud",
-            "tavall-logging",
-            "tavall-concurrency",
-            "tavall-reflection",
-            "tavall-di",
-            "tavall-eventbus",
-            "tavall-cache",
-            "tavall-database",
-            "tavall-registry",
-            "tavall-scheduler",
-        ).forEach { repository ->
-            maven("https://maven.pkg.github.com/TavallStudios/$repository") {
-                name = "github${repository.replace("-", "")}"
-                credentials {
-                    username = providers.environmentVariable("GITHUB_ACTOR").orElse("github").get()
-                    password = githubToken
-                }
-            }
-        }
-    }
 }
 
 dependencyLocking {
@@ -88,17 +65,11 @@ publishing {
             artifactId = "tavall-logging"
         }
     }
-    repositories {
-        val token = providers.environmentVariable("GITHUB_TOKEN")
-        if (token.isPresent) {
-            maven {
-                name = "GitHubPackages"
-                url = uri("https://maven.pkg.github.com/TavallStudios/tavall-logging")
-                credentials {
-                    username = providers.environmentVariable("GITHUB_ACTOR").orNull
-                    password = token.get()
-                }
-            }
-        }
-    }
+}
+
+tasks.register<Copy>("tavallCiArtifact") {
+    val binaryJar = tasks.named<Jar>("jar")
+    from(binaryJar.flatMap { it.archiveFile })
+    into(layout.buildDirectory.dir("tavall-ci-artifacts"))
+    rename { "tavall-logging.jar" }
 }

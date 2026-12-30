@@ -4,7 +4,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-class LogTextTest {
+final class LogTextTest {
 
     @Test
     void createAndOfBuildEmptyAndSeeded() {
@@ -30,6 +30,20 @@ class LogTextTest {
 
         String withReset = LogText.create().append(LogColor.RESET, "y").build();
         assertEquals(LogColor.RESET.code() + "y", withReset);
+    }
+
+    @Test
+    void styledAppendIgnoresMissingText() {
+        LogText text = LogText.of("prefix")
+                .append(LogColor.RED, "")
+                .append(LogColor.BLUE, null);
+
+        assertEquals("prefix", text.build());
+    }
+
+    @Test
+    void interpolatedColorUsesItsAnsiCode() {
+        assertEquals(LogColors.BLUE + "message", LogColor.BLUE + "message");
     }
 
     @Test
